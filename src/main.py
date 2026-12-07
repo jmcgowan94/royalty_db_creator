@@ -1,5 +1,8 @@
+import db_builder
+
 def main():
-    print("Hello from royalty-db-creator!")
+    builder = db_builder.DBBuilder()
+    
 
 
 if __name__ == "__main__":
