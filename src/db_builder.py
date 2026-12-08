@@ -28,30 +28,28 @@ class DBBuilder:
     def load_to_sqlite(self, db_name: str, files_list: list[Path]) -> None:
         db_path = self.parent_dir / "private" / "databases" / db_name
         with sqlite3.connect(db_path) as conn:
-            logger.info(f"Connected to {db_name}")
+            logger.info(f"Connected to database: {db_name}")
             final_df = self.prep_import_package(files_list)
             final_df.to_sql("rhr_income", conn, if_exists="replace", index=False)
+            logger.info(f"Wrote {len(final_df)} items to {db_name}")
 
     def prep_import_package(self, files_list: list[Path]) -> pd.DataFrame:
         final_dfs_list = []
         for f in files_list:
-            logger.info(f"Importing file: {f.name}")
+            logger.info(f"Processing file: {f.name}")
             raw_df = self.import_data(f)
             if raw_df is not None:
-                logger.info(f"Filtering data: {f.name}")
                 cleaned_df = self.filter_df(raw_df)
-                logger.info(f"Adding metadata: {f.name}")
                 cleaned_df = self.add_period(cleaned_df, f)
                 cleaned_df = self.add_metadata(cleaned_df)
                 final_dfs_list.append(cleaned_df)
         final_df = pd.concat(final_dfs_list, ignore_index=True)
-        logger.info("Cleaning headers")
         final_df = self.clean_headers(final_df)
-        logger.info("Cleaning data")
         final_df = self.clean_data(final_df)
         return final_df
 
     def import_data(self, filepath: Path) -> pd.DataFrame:
+        logger.debug("Running import_data")
         if filepath.suffix.lower() == ".xlsx":
             logger.debug("Using XLSX Importer")
             df = pd.read_excel(filepath, header=7)
@@ -60,6 +58,7 @@ class DBBuilder:
             logger.warning(f"Unaccepted file format {filepath.suffix.lower()}: {filepath.name}")
 
     def filter_df(self, df: pd.DataFrame) -> pd.DataFrame:
+        logger.debug("Running filter_df")
         orig_len = len(df)
         filtered_df = df.dropna(subset=["Income", "Units"], how="all")
         filtered_df = filtered_df[filtered_df["Sale Type"] != "TOTALS"]
@@ -68,11 +67,13 @@ class DBBuilder:
         return filtered_df.copy()
 
     def add_period(self, df: pd.DataFrame, filepath: Path) -> pd.DataFrame:
+        logger.debug("Running add_period")
         statement_period = filepath.stem[-7:]
         df["statement_period"] = statement_period
         return df
 
     def add_metadata(self, df: pd.DataFrame) -> pd.DataFrame:
+        logger.debug("Running add_metadata")
         df["year"] = df["statement_period"].str[:4]
         df["month"] = df["statement_period"].str[-2:]
         months_to_quarters = {
@@ -90,6 +91,7 @@ class DBBuilder:
         return df
 
     def clean_headers(self, df: pd.DataFrame) -> pd.DataFrame:
+        logger.debug("Running clean_headers")
         df.columns = (
             df.columns.str.strip()
             .str.lower()
@@ -101,6 +103,7 @@ class DBBuilder:
         return df
 
     def clean_data(self, df: pd.DataFrame) -> pd.DataFrame:
+        logger.debug("Running clean_data")
         df["country_of_sale"] = (
             df["country_of_sale"]
             .str.upper()
