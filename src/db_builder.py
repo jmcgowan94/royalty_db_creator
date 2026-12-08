@@ -1,4 +1,5 @@
 import os
+import sqlite3
 from pathlib import Path
 
 import pandas as pd
@@ -25,11 +26,15 @@ class DBBuilder:
         return filtered_files
         
     def load_to_sqlite(self, db_name: str, files_list: list[Path]) -> None:
-        logger.info(f"Preparing to import data to {db_name}")
-        for f in files_list:
-            raw_df = self.import_data(f)
-            if raw_df is not None:
-                filtered_df = self.filter_df(raw_df)
+        db_path = self.parent_dir / "private" / "databases" / db_name
+        with sqlite3.connect(db_path) as conn:
+            logger.info(f"Connected to {db_name}")
+            for f in files_list:
+                raw_df = self.import_data(f)
+                if raw_df is not None:
+                    filtered_df = self.filter_df(raw_df)
+                    final_df = filtered_df
+                    final_df.to_sql("rhr_income", conn, if_exists="replace", index=False)
 
     def import_data(self, filepath: Path) -> pd.DataFrame:
         if filepath.suffix.lower() == ".xlsx":
@@ -45,3 +50,4 @@ class DBBuilder:
         filtered_df = filtered_df[filtered_df["Sale Type"] != "TOTALS"]
         final_len = len(filtered_df)
         logger.debug(f"Dropped {orig_len - final_len} null rows")
+        return filtered_df
