@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+import pandas as pd
+
 import logging
 
 logger = logging.getLogger(__name__)
@@ -21,6 +23,13 @@ class DBBuilder:
             f.suffix.lower() in accepted_ext
         ]
         return filtered_files
+        
+    def load_to_sqlite(self, db_name: str, files_list: list[Path]) -> None:
+        logger.info(f"Preparing to import data to {db_name}")
+        for f in files_list:
+            logger.info(f"Processing file {f.name}")
+            raw_df = pd.read_excel(f, header=7)
+            filtered_df = self.filter_df(raw_df)
 
-    def match_file_formats(self, files_list: list[Path]):
-        pass
+    def filter_df(self, df: pd.DataFrame) -> pd.DataFrame:
+        print(df.head())
