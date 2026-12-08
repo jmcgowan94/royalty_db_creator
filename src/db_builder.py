@@ -46,6 +46,8 @@ class DBBuilder:
         final_df = pd.concat(final_dfs_list, ignore_index=True)
         logger.info("Cleaning headers")
         final_df = self.clean_headers(final_df)
+        logger.info("Cleaning data")
+        final_df = self.clean_data(final_df)
         return final_df
 
     def import_data(self, filepath: Path) -> pd.DataFrame:
@@ -80,4 +82,14 @@ class DBBuilder:
         )
         
         print(df.columns)
+        return df
+
+    def clean_data(self, df: pd.DataFrame) -> pd.DataFrame:
+        df["country_of_sale"] = (
+            df["country_of_sale"]
+            .str.upper()
+            # Get rid of tabs characters
+            .str.replace(r"(?i)_x000b_|\x0b", "", regex=True)
+            .str.strip()
+        )
         return df
