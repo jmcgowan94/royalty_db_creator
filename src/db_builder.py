@@ -38,10 +38,10 @@ class DBBuilder:
             logger.info(f"Importing file: {f.name}")
             raw_df = self.import_data(f)
             if raw_df is not None:
-                logger.info(f"Filtering file: {f.name}")
-                filtered_df = self.filter_df(raw_df)
-                logger.info(f"Cleaning file: {f.name}")
-                cleaned_df = filtered_df
+                logger.info(f"Filtering data: {f.name}")
+                cleaned_df = self.filter_df(raw_df)
+                logger.info(f"Adding metadata: {f.name}")
+                cleaned_df = self.add_metadata(cleaned_df, f)
                 final_dfs_list.append(cleaned_df)
         final_df = pd.concat(final_dfs_list, ignore_index=True)
         return final_df
@@ -60,4 +60,9 @@ class DBBuilder:
         filtered_df = filtered_df[filtered_df["Sale Type"] != "TOTALS"]
         final_len = len(filtered_df)
         logger.debug(f"Dropped {orig_len - final_len} null rows")
-        return filtered_df
+        return filtered_df.copy()
+
+    def add_metadata(self, df: pd.DataFrame, filepath: Path) -> pd.DataFrame:
+        statement_period = filepath.stem[-7:]
+        df["statement_period"] = statement_period
+        return df
