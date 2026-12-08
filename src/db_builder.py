@@ -44,6 +44,8 @@ class DBBuilder:
                 cleaned_df = self.add_metadata(cleaned_df, f)
                 final_dfs_list.append(cleaned_df)
         final_df = pd.concat(final_dfs_list, ignore_index=True)
+        logger.info("Cleaning headers")
+        final_df = self.clean_headers(final_df)
         return final_df
 
     def import_data(self, filepath: Path) -> pd.DataFrame:
@@ -65,4 +67,17 @@ class DBBuilder:
     def add_metadata(self, df: pd.DataFrame, filepath: Path) -> pd.DataFrame:
         statement_period = filepath.stem[-7:]
         df["statement_period"] = statement_period
+        return df
+
+    def clean_headers(self, df: pd.DataFrame) -> pd.DataFrame:
+        df.columns = (
+            df.columns.str.strip()
+            .str.lower()
+            .str.replace(" ", "_")
+            .str.replace("/", "_")
+            .str.replace("-", "_")
+            .str.replace("__", "_")
+        )
+        
+        print(df.columns)
         return df
