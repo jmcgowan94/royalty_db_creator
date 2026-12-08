@@ -25,12 +25,12 @@ class DBBuilder:
         ]
         return sorted(filtered_files)
         
-    def load_to_sqlite(self, db_name: str, files_list: list[Path]) -> None:
+    def load_to_sqlite(self, db_name: str, table_name: str, files_list: list[Path]) -> None:
         db_path = self.parent_dir / "private" / "databases" / db_name
         with sqlite3.connect(db_path) as conn:
             logger.info(f"Connected to database: {db_name}")
             final_df = self.prep_import_package(files_list)
-            final_df.to_sql("rhr_income", conn, if_exists="replace", index=False)
+            final_df.to_sql(table_name, conn, if_exists="replace", index=False)
             logger.info(f"Wrote {len(final_df)} items to {db_name}")
 
     def prep_import_package(self, files_list: list[Path]) -> pd.DataFrame:
