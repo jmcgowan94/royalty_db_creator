@@ -23,7 +23,7 @@ class DBBuilder:
             if f.is_file() and 
             f.suffix.lower() in accepted_ext
         ]
-        return filtered_files
+        return sorted(filtered_files)
         
     def load_to_sqlite(self, db_name: str, files_list: list[Path]) -> None:
         db_path = self.parent_dir / "private" / "databases" / db_name
@@ -41,7 +41,8 @@ class DBBuilder:
                 logger.info(f"Filtering data: {f.name}")
                 cleaned_df = self.filter_df(raw_df)
                 logger.info(f"Adding metadata: {f.name}")
-                cleaned_df = self.add_metadata(cleaned_df, f)
+                cleaned_df = self.add_period(cleaned_df, f)
+                cleaned_df = self.add_metadata(cleaned_df)
                 final_dfs_list.append(cleaned_df)
         final_df = pd.concat(final_dfs_list, ignore_index=True)
         logger.info("Cleaning headers")
@@ -66,9 +67,26 @@ class DBBuilder:
         logger.debug(f"Dropped {orig_len - final_len} null rows")
         return filtered_df.copy()
 
-    def add_metadata(self, df: pd.DataFrame, filepath: Path) -> pd.DataFrame:
+    def add_period(self, df: pd.DataFrame, filepath: Path) -> pd.DataFrame:
         statement_period = filepath.stem[-7:]
         df["statement_period"] = statement_period
+        return df
+
+    def add_metadata(self, df: pd.DataFrame) -> pd.DataFrame:
+        df["year"] = df["statement_period"].str[:4]
+        df["month"] = df["statement_period"].str[-2:]
+        months_to_quarters = {
+            "01": "Q1", "02": "Q1", "03": "Q1",
+            "04": "Q2", "05": "Q2", "06": "Q2",
+            "07": "Q3", "08": "Q3", "09": "Q3",
+            "10": "Q4", "11": "Q4", "12": "Q4"
+        }
+        df["quarter"] = df["month"].map(months_to_quarters)
+        quarters_to_semesters = {
+            "Q1": "H1", "Q2": "H1",
+            "Q3": "H2", "Q4": "H2"
+        }
+        df["semester"] = df["quarter"].map(quarters_to_semesters)
         return df
 
     def clean_headers(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -80,8 +98,6 @@ class DBBuilder:
             .str.replace("-", "_")
             .str.replace("__", "_")
         )
-        
-        print(df.columns)
         return df
 
     def clean_data(self, df: pd.DataFrame) -> pd.DataFrame:
