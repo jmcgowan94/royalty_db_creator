@@ -29,16 +29,26 @@ class DBBuilder:
         db_path = self.parent_dir / "private" / "databases" / db_name
         with sqlite3.connect(db_path) as conn:
             logger.info(f"Connected to {db_name}")
-            for f in files_list:
-                raw_df = self.import_data(f)
-                if raw_df is not None:
-                    filtered_df = self.filter_df(raw_df)
-                    final_df = filtered_df
-                    final_df.to_sql("rhr_income", conn, if_exists="replace", index=False)
+            final_df = self.prep_import_package(files_list)
+            final_df.to_sql("rhr_income", conn, if_exists="replace", index=False)
+
+    def prep_import_package(self, files_list: list[Path]) -> pd.DataFrame:
+        final_dfs_list = []
+        for f in files_list:
+            logger.info(f"Importing file: {f.name}")
+            raw_df = self.import_data(f)
+            if raw_df is not None:
+                logger.info(f"Filtering file: {f.name}")
+                filtered_df = self.filter_df(raw_df)
+                logger.info(f"Cleaning file: {f.name}")
+                cleaned_df = filtered_df
+                final_dfs_list.append(cleaned_df)
+        final_df = pd.concat(final_dfs_list, ignore_index=True)
+        return final_df
 
     def import_data(self, filepath: Path) -> pd.DataFrame:
         if filepath.suffix.lower() == ".xlsx":
-            logger.info(f"Importing XLSX file {filepath.name}")
+            logger.debug("Using XLSX Importer")
             df = pd.read_excel(filepath, header=7)
             return df
         else:
