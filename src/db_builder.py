@@ -32,4 +32,8 @@ class DBBuilder:
             filtered_df = self.filter_df(raw_df)
 
     def filter_df(self, df: pd.DataFrame) -> pd.DataFrame:
-        print(df.head())
+        orig_len = len(df)
+        filtered_df = df.dropna(subset=["Income", "Units"], how="all")
+        filtered_df = filtered_df[filtered_df["Sale Type"] != "TOTALS"]
+        final_len = len(filtered_df)
+        logger.debug(f"Dropped {orig_len - final_len} null rows")
